@@ -81,6 +81,7 @@ If this extension is useful to you, you can sponsor the work via [GitHub Sponsor
 
 ## Links
 
+- [Discuss](https://discuss.flarum.org/d/40810)
 - [Packagist](https://packagist.org/packages/datlechin/flarum-anonymous)
 - [GitHub](https://github.com/datlechin/flarum-anonymous)
 - [Report an issue](https://github.com/datlechin/flarum-anonymous/issues)
