@@ -23,6 +23,7 @@ Turn on **Post anonymously** in the composer.
 - A person keeps one number within a discussion, such as Anonymous 2, and gets a new one in the next.
 - They can still edit, hide and rename what they wrote, and are told about replies.
 - A post can't be switched between anonymous and named later.
+- Once they leave the page, only a moderator can restore a reply they hid.
 - The switch stays on where you posted anonymously before, and asks before it shows your name.
 
 ## Permissions
