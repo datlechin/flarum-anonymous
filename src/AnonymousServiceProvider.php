@@ -17,6 +17,7 @@ use Flarum\Foundation\AbstractServiceProvider;
 use Flarum\Post\Event as PostEvent;
 use Flarum\Post\Post;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\View\Factory;
 
 class AnonymousServiceProvider extends AbstractServiceProvider
 {
@@ -28,8 +29,10 @@ class AnonymousServiceProvider extends AbstractServiceProvider
         $this->container->singleton(Gdpr\ExportAccess::class);
     }
 
-    public function boot(Dispatcher $events, AnonymousAuthors $authors): void
+    public function boot(Dispatcher $events, AnonymousAuthors $authors, Factory $view): void
     {
+        $view->composer('flarum.forum::frontend.content.discussion', Content\NameAnonymousPosts::class);
+
         // Eloquent names its events after the concrete class, and there is one per post type.
         $events->listen('eloquent.creating: *', function (string $event, array $payload) use ($authors): void {
             if ($payload[0] instanceof Post || $payload[0] instanceof Discussion) {

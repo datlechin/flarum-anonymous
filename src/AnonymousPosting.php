@@ -12,6 +12,7 @@
 namespace Datlechin\Anonymous;
 
 use Flarum\Discussion\Discussion;
+use Flarum\Extension\ExtensionManager;
 use Flarum\Tags\Tag;
 use Flarum\User\User;
 use Illuminate\Database\ConnectionInterface;
@@ -24,7 +25,8 @@ class AnonymousPosting
 
     public function __construct(
         private readonly ConnectionInterface $db,
-        private readonly AnonymousAuthors $authors
+        private readonly AnonymousAuthors $authors,
+        private readonly ExtensionManager $extensions
     ) {
         $this->blocked = new WeakMap();
     }
@@ -47,6 +49,14 @@ class AnonymousPosting
         }
 
         return ($any || $actor->hasPermission('discussion.startAnonymously')) && ! $this->isBlocked($actor);
+    }
+
+    // In at least one tag, if not everywhere.
+    public function canStartSomewhere(User $actor): bool
+    {
+        return $actor->exists
+            && ($this->extensions->isEnabled('flarum-tags') ? $actor->hasPermissionLike('discussion.startAnonymously') : $actor->hasPermission('discussion.startAnonymously'))
+            && ! $this->isBlocked($actor);
     }
 
     // Whoever started anonymously can always go on that way: replying by name would unmask them.

@@ -16,7 +16,6 @@ use Datlechin\Anonymous\AnonymousAuthors;
 use Datlechin\Anonymous\AnonymousLabels;
 use Datlechin\Anonymous\AnonymousPosting;
 use Flarum\Api\Context;
-use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Api\Schema;
 use Flarum\Discussion\Discussion;
 use Flarum\User\User;
@@ -65,12 +64,12 @@ class DiscussionFields
             Schema\Boolean::make('canReplyAnonymously')
                 ->get(fn (Discussion $discussion, Context $context): bool => $this->posting->canReply($context->getActor(), $discussion)),
             Schema\Boolean::make('hasPostedAnonymously')
-                ->description('Whether you have posted anonymously in it. Only on a single discussion.')
-                ->visible(fn (Discussion $discussion, Context $context): bool => $context->showing(DiscussionResource::class) && $context->getActor()->exists)
+                ->description('Whether you have posted anonymously in it.')
+                ->visible(fn (Discussion $discussion, Context $context): bool => $context->getActor()->exists)
                 ->get(fn (Discussion $discussion, Context $context): bool => $this->lastAnonymousPost($discussion, $context->getActor()) !== null),
             Schema\Boolean::make('lastPostedAnonymously')
-                ->description('Whether your latest post in it is anonymous. Only on a single discussion.')
-                ->visible(fn (Discussion $discussion, Context $context): bool => $context->showing(DiscussionResource::class) && $context->getActor()->exists)
+                ->description('Whether your latest post in it is anonymous. Not in lists.')
+                ->visible(fn (Discussion $discussion, Context $context): bool => ! $context->listing() && $context->getActor()->exists)
                 ->get(function (Discussion $discussion, Context $context): bool {
                     $anonymous = $this->lastAnonymousPost($discussion, $context->getActor());
 

@@ -15,9 +15,10 @@ use Datlechin\Anonymous\AnonymousAuthors;
 use Datlechin\Anonymous\AnonymousPosting;
 use Flarum\Discussion\Event\Saving as DiscussionSaving;
 use Flarum\Extension\ExtensionManager;
+use Flarum\Foundation\ValidationException;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Event\Saving as PostSaving;
 use Flarum\Tags\Tag;
-use Flarum\User\Exception\PermissionDeniedException;
 
 // Not in the field's `writable`: a scheduled draft drops what its author may no
 // longer write, and would be posted by name.
@@ -26,7 +27,8 @@ class RequirePermission
     public function __construct(
         private readonly AnonymousAuthors $authors,
         private readonly AnonymousPosting $posting,
-        private readonly ExtensionManager $extensions
+        private readonly ExtensionManager $extensions,
+        private readonly TranslatorInterface $translator
     ) {
     }
 
@@ -43,7 +45,7 @@ class RequirePermission
             : $this->posting->canStart($event->actor, $this->tags($event->data));
 
         if (! $allowed) {
-            throw new PermissionDeniedException();
+            throw new ValidationException(['isAnonymous' => $this->translator->trans('datlechin-anonymous.lib.not_allowed')]);
         }
     }
 

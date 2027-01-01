@@ -12,6 +12,7 @@
 namespace Datlechin\Anonymous;
 
 use Flarum\Api\Context;
+use Flarum\Api\Endpoint;
 use Flarum\Api\Resource;
 use Flarum\Api\Schema;
 use Flarum\Approval\Event\PostWasApproved;
@@ -30,8 +31,19 @@ use Flarum\Post\Post;
 use Flarum\Tags\Api\Resource\TagResource;
 use Flarum\Tags\Tag;
 use Illuminate\Console\Scheduling\Event as ScheduledCommand;
+use s9e\TextFormatter\Configurator;
+use s9e\TextFormatter\Renderer;
 
 return [
+    (new Extend\Frontend('forum'))
+        ->js(__DIR__.'/js/dist/forum.js')
+        ->jsDirectory(__DIR__.'/js/dist/forum')
+        ->css(__DIR__.'/less/forum.less'),
+
+    (new Extend\Frontend('admin'))
+        ->js(__DIR__.'/js/dist/admin.js')
+        ->css(__DIR__.'/less/admin.less'),
+
     new Extend\Locales(__DIR__.'/locale'),
 
     (new Extend\ServiceProvider())
@@ -61,7 +73,8 @@ return [
         ->beforeSending(Notification\NameAnonymousAuthors::class),
 
     (new Extend\ApiResource(Resource\PostResource::class))
-        ->fields(Api\PostFields::class),
+        ->fields(Api\PostFields::class)
+        ->endpoint(Endpoint\Index::class, fn (Endpoint\Index $endpoint): Endpoint\Index => $endpoint->after(Api\PreloadLabels::class)),
 
     (new Extend\ApiResource(Resource\DiscussionResource::class))
         ->fields(Api\DiscussionFields::class),
@@ -69,12 +82,15 @@ return [
     (new Extend\ApiResource(Resource\ForumResource::class))
         ->fields(fn (): array => [
             Schema\Boolean::make('canStartDiscussionAnonymously')
-                ->get(fn (object $forum, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor())),
+                ->get(fn (object $forum, Context $context): bool => resolve(AnonymousPosting::class)->canStartSomewhere($context->getActor())),
             Schema\Boolean::make('canRevealAnonymousAuthors')
                 ->get(fn (object $forum, Context $context): bool => $context->getActor()->hasPermission('datlechin-anonymous.reveal')),
             Schema\Boolean::make('canBlockAnonymousAuthors')
                 ->get(fn (object $forum, Context $context): bool => $context->getActor()->hasPermission('datlechin-anonymous.block')),
         ]),
+
+    (new Extend\ApiResource(Resource\NotificationResource::class))
+        ->fields(Api\NotificationFields::class),
 
     new Extend\ApiResource(Api\Resource\RevealResource::class),
     new Extend\ApiResource(Api\Resource\BlockResource::class),
@@ -93,6 +109,10 @@ return [
                 ->listen(Restored::class, Listener\NotifyAnonymousAuthors::class)
                 ->listen(Revised::class, Listener\NotifyAnonymousAuthors::class)
                 ->listen(PostWasApproved::class, Listener\NotifyAnonymousAuthors::class),
+            (new Extend\Formatter())
+                ->configure(fn (Configurator $config) => resolve(Formatter\LabelPostMentions::class)->configure($config))
+                ->render(fn (Renderer $renderer, mixed $context, string $xml): string => resolve(Formatter\LabelPostMentions::class)->render($renderer, $context, $xml))
+                ->unparse(fn (mixed $context, string $text): string => resolve(Formatter\LabelPostMentions::class)->unparse($context, $text)),
         ])
         ->whenExtensionEnabled('flarum-tags', fn (): array => [
             (new Extend\ApiResource(TagResource::class))

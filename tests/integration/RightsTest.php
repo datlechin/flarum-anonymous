@@ -42,9 +42,9 @@ class RightsTest extends AnonymousTestCase
 
     #[Test]
     #[TestWith([[1], 201])]
-    #[TestWith([[2], 403])]
+    #[TestWith([[2], 422])]
     #[TestWith([[3], 201])]
-    #[TestWith([[1, 2], 403])]
+    #[TestWith([[1, 2], 422])]
     public function starting_anonymously_follows_the_tags(array $tags, int $status): void
     {
         $this->start(self::HANA, true, $tags, $status);
@@ -59,11 +59,13 @@ class RightsTest extends AnonymousTestCase
         $this->withoutPermission('discussion.startAnonymously');
         $this->withoutPermission('discussion.replyAnonymously');
 
-        $this->start(self::HANA, true, [1], 403);
-        $this->reply(self::HANA, true, 1, 'x', 403);
+        $this->start(self::HANA, true, [1], 422);
+        $this->reply(self::HANA, true, 1, 'x', 422);
         $this->assertEquals(1, $this->database()->table('posts')->count());
 
         $this->assertFalse($this->api('GET', '/api/discussions/1', self::HANA)['data']['attributes']['canReplyAnonymously']);
+        $this->assertTrue($this->api('GET', '/api', self::HANA)['data']['attributes']['canStartDiscussionAnonymously']);
+        $this->withoutPermission('tag3.discussion.startAnonymously');
         $this->assertFalse($this->api('GET', '/api', self::HANA)['data']['attributes']['canStartDiscussionAnonymously']);
     }
 
@@ -75,7 +77,7 @@ class RightsTest extends AnonymousTestCase
         $id = (int) $this->start(self::HANA)['id'];
 
         $this->assertSame(1, $this->reply(self::HANA, true, $id)['attributes']['anonymousNumber']);
-        $this->reply(self::MARCO, true, $id, 'x', 403);
+        $this->reply(self::MARCO, true, $id, 'x', 422);
     }
 
     #[Test]
@@ -256,11 +258,12 @@ class RightsTest extends AnonymousTestCase
             return count(array_filter($db->getQueryLog(), fn (array $query): bool => str_contains($query['query'], 'anonymous_')));
         };
 
-        $this->reply(self::HANA, true);
+        $id = (int) $this->reply(self::HANA, true)['id'];
+        $this->reply(self::HANA, true, 1, "@\"x\"#p$id");
         $few = $count(self::HANA);
 
         foreach (range(1, 6) as $i) {
-            $this->reply($i % 2 ? self::HANA : self::MARCO, true);
+            $id = (int) $this->reply($i % 2 ? self::HANA : self::MARCO, true, 1, "@\"x\"#p$id")['id'];
         }
 
         $this->assertSame($few, $count(self::HANA));

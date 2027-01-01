@@ -115,9 +115,9 @@ class ModerationTest extends AnonymousTestCase
         $this->assertStringNotContainsString('secretivehana', json_encode($response));
         $this->assertSame((int) $response['data']['id'], $this->api('GET', "/api/posts/$post", self::MODERATOR)['data']['attributes']['anonymousBlockId']);
 
-        $this->reply(self::HANA, true, 1, 'x', 403);
-        $this->reply(self::HANA, true, $other, 'x', 403);
-        $this->start(self::HANA, true, [], 403);
+        $this->reply(self::HANA, true, 1, 'x', 422);
+        $this->reply(self::HANA, true, $other, 'x', 422);
+        $this->start(self::HANA, true, [], 422);
         $this->reply(self::HANA, false);
         $this->reply(self::MARCO, true);
 

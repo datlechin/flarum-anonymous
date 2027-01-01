@@ -31,7 +31,11 @@ class AnonymousUser extends User
 
     public function getDisplayNameAttribute(): string
     {
-        return resolve(TranslatorInterface::class)->trans('datlechin-anonymous.lib.name', ['number' => $this->getAttribute('number')]);
+        $number = $this->getAttribute('number');
+
+        return $number === null
+            ? resolve(TranslatorInterface::class)->trans('datlechin-anonymous.lib.name')
+            : resolve(TranslatorInterface::class)->trans('datlechin-anonymous.lib.numbered_name', ['number' => $number]);
     }
 
     // There is no row to load when a queued job asks for this user again.

@@ -1,0 +1,77 @@
+datlechin-anonymous:
+  admin:
+    uninstall_note: Khi tắt tiện ích này, bài viết ẩn danh hiện tác giả là "[đã xóa]", bật lại thì nhãn cũ trở lại. Xóa dữ liệu của tiện ích thì thông tin ai viết cũng mất hẳn.
+    load_more_button: Tải thêm
+    post_gone: Bài viết đã xóa
+    post_link: "{title}, bài {number}"
+
+    columns:
+      post: Bài viết
+      actor: Người thực hiện
+      date: Ngày
+
+    reveals:
+      title: Lượt xem danh tính
+      help: Mỗi lần có người tra xem ai viết một bài ẩn danh. Tên người viết không được lưu ở đây.
+      reason: Lý do
+      empty: Chưa có lượt nào.
+
+    blocks:
+      title: Bị chặn đăng ẩn danh
+      help: Bài viết mà từ đó lệnh chặn được tạo. Tên người viết không hiện, và họ vẫn đăng được bằng tên thật. Người bị chặn qua hai bài chỉ hết bị chặn khi gỡ cả hai.
+      actions: Thao tác
+      empty: Chưa chặn ai.
+      remove_button: Bỏ chặn
+      remove_confirmation: Cho người viết bài này đăng ẩn danh trở lại?
+
+    permissions:
+      start_label: Tạo thảo luận ẩn danh
+      reply_label: Trả lời ẩn danh
+      block_label: Chặn người khác đăng ẩn danh
+      reveal_label: Xem ai viết bài ẩn danh
+
+  forum:
+    composer:
+      switch_label: Đăng ẩn danh
+      submit_button: Đăng ẩn danh
+      named_warning: Bạn từng đăng ẩn danh ở đây. Bài trả lời này sẽ hiện tên bạn.
+      confirm_title: Hiện tên của bạn?
+      confirm_message: Bạn đã đăng ẩn danh trong thảo luận này. Trả lời bằng tên thật có thể khiến người khác đoán ra ai viết những bài đó.
+      confirm_button: Hiện tên tôi
+
+    post:
+      own_name: "{username} (bạn)"
+      starter_badge: Người tạo thảo luận này
+
+    post_controls:
+      reveal_button: Xem tác giả
+      block_button: Chặn đăng ẩn danh
+      unblock_button: Bỏ chặn đăng ẩn danh
+
+    reveal:
+      title: Xem tác giả
+      help: Tên bạn và lý do được ghi lại. Ai có quyền xem tác giả đều đọc được.
+      reason_label: Lý do
+      submit_button: Xem
+      ip_label: Địa chỉ IP
+      no_ip: Không còn lưu
+      logged: Thông tin này chỉ hiện một lần. Muốn xem lại, bạn phải nhập lý do lần nữa.
+
+    block:
+      title: Chặn đăng ẩn danh?
+      message: Người viết bài này sẽ không đăng ẩn danh được nữa trên toàn diễn đàn. Bạn không được biết đó là ai, và họ vẫn đăng được bằng tên thật.
+      submit_button: Chặn
+      done_message: Đã chặn đăng ẩn danh.
+      undone_message: Đã bỏ chặn đăng ẩn danh.
+
+  lib:
+    name: Ẩn danh
+    numbered_name: "Ẩn danh {number}"
+    not_allowed: Bạn không thể đăng ẩn danh ở đây. Muốn đăng bằng tên thật, hãy tắt "Đăng ẩn danh".
+    author_gone: Tài khoản của người này không còn nữa.
+
+    gdpr:
+      export_description: Xuất các bài người dùng đã viết ẩn danh, kèm địa chỉ IP nếu còn lưu. Nếu người yêu cầu là người khác và không có quyền xem ai viết bài ẩn danh, các bài này được bỏ ra.
+      anonymize_description: Xóa hẳn liên kết giữa người dùng và các bài ẩn danh của họ. Bài viết vẫn còn và vẫn ẩn danh.
+      delete_description: Xóa các bài người dùng đã viết ẩn danh.
+      left_out: Bản xuất này không có bài viết ẩn danh, vì người yêu cầu không có quyền xem ai viết chúng.
