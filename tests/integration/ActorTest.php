@@ -11,9 +11,7 @@
 
 namespace Datlechin\Anonymous\Tests\integration;
 
-use Carbon\Carbon;
 use Datlechin\Anonymous\AnonymousUser;
-use Flarum\Discussion\Discussion;
 use Flarum\Discussion\Event as DiscussionEvent;
 use Flarum\Extend;
 use Flarum\Locale\TranslatorInterface;
@@ -24,24 +22,20 @@ use Flarum\Notification\NotificationSyncer;
 use Flarum\Post\Event as PostEvent;
 use Flarum\Post\Post;
 use Flarum\Realtime\Push\Jobs\SendTriggerJob;
-use Flarum\Testing\integration\RetrievesAuthorizedUsers;
-use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use FoF\Webhooks\Jobs\HandleEvent;
 use Illuminate\Contracts\Events\Dispatcher;
 use PHPUnit\Framework\Attributes\Test;
 
-class ActorTest extends TestCase
+class ActorTest extends AnonymousTestCase
 {
-    use RetrievesAuthorizedUsers;
-
     /** @var array<string, mixed> */
     public static array $seen = [];
 
+    protected array $with = ['flarum-mentions', 'flarum-realtime', 'fof-webhooks'];
+
     protected function setUp(): void
     {
-        parent::setUp();
-
         static::$seen = [];
 
         $spy = new Extend\Event();
@@ -53,49 +47,9 @@ class ActorTest extends TestCase
         }
 
         // The spy comes first, as an extension that loads before this one would.
-        $this->extend($spy, (new Extend\ServiceProvider())->register(RecordingQueueProvider::class));
-        $this->extension('flarum-mentions', 'flarum-realtime', 'fof-webhooks', 'datlechin-anonymous');
+        $this->extend($spy);
 
-        $now = Carbon::parse('2026-12-01');
-
-        $this->prepareDatabase([
-            User::class => [
-                ['id' => 2, 'username' => 'secretivehana', 'email' => 'secretivehana@machine.local', 'is_email_confirmed' => 1, 'joined_at' => $now],
-                ['id' => 3, 'username' => 'marco', 'email' => 'marco@machine.local', 'is_email_confirmed' => 1, 'joined_at' => $now],
-            ],
-            Discussion::class => [
-                ['id' => 1, 'title' => 'Help', 'created_at' => $now, 'last_posted_at' => $now, 'user_id' => 3, 'first_post_id' => 1, 'comment_count' => 1, 'participant_count' => 1],
-            ],
-            Post::class => [
-                ['id' => 1, 'number' => 1, 'discussion_id' => 1, 'created_at' => $now, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Hi</p></t>'],
-            ],
-            'group_permission' => [
-                ['permission' => 'postWithoutThrottle', 'group_id' => 3],
-            ],
-        ]);
-
-        $this->setting('allow_renaming', '-1');
-        $this->setting('allow_post_editing', '-1');
-    }
-
-    /** @return array<string, mixed> */
-    protected function api(string $method, string $path, int $actor, array $data, int $status): array
-    {
-        $response = $this->send($this->request($method, $path, ['authenticatedAs' => $actor, 'json' => ['data' => $data]]));
-        $body = (string) $response->getBody();
-
-        $this->assertEquals($status, $response->getStatusCode(), $body);
-
-        return json_decode($body, true)['data'] ?? [];
-    }
-
-    protected function reply(int $actor, bool $anonymous, int $discussion = 1, string $content = 'A reply'): array
-    {
-        return $this->api('POST', '/api/posts', $actor, [
-            'type' => 'posts',
-            'attributes' => ['content' => $content] + ($anonymous ? ['isAnonymous' => true] : []),
-            'relationships' => ['discussion' => ['data' => ['type' => 'discussions', 'id' => (string) $discussion]]],
-        ], 201);
+        parent::setUp();
     }
 
     #[Test]
@@ -115,10 +69,7 @@ class ActorTest extends TestCase
     #[Test]
     public function the_first_post_of_an_anonymous_discussion_is_anonymous(): void
     {
-        $discussion = $this->api('POST', '/api/discussions', 2, [
-            'type' => 'discussions',
-            'attributes' => ['title' => 'A secret', 'content' => 'Something', 'isAnonymous' => true],
-        ], 201);
+        $discussion = $this->start(2);
 
         $row = $this->database()->table('discussions')->find($discussion['id']);
 
@@ -149,7 +100,7 @@ class ActorTest extends TestCase
     {
         $id = (int) $this->reply(2, true)['id'];
 
-        $queue = $this->recordQueue();
+        $queue = $this->queue();
         $queue->payloads = [];
 
         $post = Post::query()->findOrFail($id);
@@ -182,11 +133,6 @@ class ActorTest extends TestCase
         $this->assertInstanceOf(AnonymousUser::class, $restored[0]);
     }
 
-    protected function recordQueue(): RecordingQueue
-    {
-        return $this->app()->getContainer()->make('flarum.queue.connection')->getDriver();
-    }
-
     #[Test]
     public function webhooks_do_not_carry_the_author(): void
     {
@@ -194,7 +140,7 @@ class ActorTest extends TestCase
             ['id' => 1, 'service' => 'json', 'url' => 'https://127.0.0.1:9/hook', 'group_id' => 2, 'events' => json_encode([PostEvent\Posted::class])],
         ]]);
 
-        $queue = $this->recordQueue();
+        $queue = $this->queue();
 
         $this->reply(2, true);
         $anonymous = $queue->of(HandleEvent::class);
@@ -215,7 +161,7 @@ class ActorTest extends TestCase
 
         $this->reply(2, true, 1, '@"marco"#p1 thanks. Also @"secretivehana"#2');
 
-        $queue = $this->recordQueue();
+        $queue = $this->queue();
 
         foreach ($queue->of(SendMentionsNotificationsJob::class) as $payload) {
             unserialize(json_decode($payload, true)['data']['command'])->handle($this->app()->getContainer()->make(NotificationSyncer::class));
@@ -246,7 +192,7 @@ class ActorTest extends TestCase
     {
         $id = (int) $this->reply(2, true)['id'];
 
-        $this->api('PATCH', "/api/posts/$id", 1, ['type' => 'posts', 'id' => (string) $id, 'attributes' => ['isHidden' => true]], 200);
+        $this->patch('posts', $id, 1, ['isHidden' => true]);
 
         $this->assertEquals(1, $this->database()->table('posts')->find($id)->hidden_user_id);
         $this->assertSame([1], static::$seen[PostEvent\Hidden::class]);

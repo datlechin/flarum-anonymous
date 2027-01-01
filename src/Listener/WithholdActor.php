@@ -12,14 +12,17 @@
 namespace Datlechin\Anonymous\Listener;
 
 use Datlechin\Anonymous\AnonymousAuthors;
+use Datlechin\Anonymous\AnonymousLabels;
 use Datlechin\Anonymous\AnonymousUser;
 use Flarum\Discussion\Event as DiscussionEvent;
 use Flarum\Post\Event as PostEvent;
 
 class WithholdActor
 {
-    public function __construct(private readonly AnonymousAuthors $authors)
-    {
+    public function __construct(
+        private readonly AnonymousAuthors $authors,
+        private readonly AnonymousLabels $labels
+    ) {
     }
 
     public function handle(PostEvent\Posted|PostEvent\Hidden|PostEvent\Restored|PostEvent\Revised|DiscussionEvent\Started|DiscussionEvent\Renamed|DiscussionEvent\Hidden|DiscussionEvent\Restored $event): void
@@ -31,7 +34,7 @@ class WithholdActor
         }
 
         $event->actor = $event instanceof PostEvent\Revised
-            ? AnonymousUser::numbered($this->authors->numberOf($event->post))
+            ? AnonymousUser::numbered($this->labels->get($event->post->id))
             : null;
     }
 }

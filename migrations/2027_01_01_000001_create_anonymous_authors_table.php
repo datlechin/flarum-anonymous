@@ -16,6 +16,8 @@ return Migration::createTable('anonymous_authors', function (Blueprint $table): 
     $table->unsignedInteger('post_id')->primary();
     $table->unsignedInteger('user_id')->nullable();
     $table->string('ip_address', 45)->nullable();
+    $table->boolean('hid_post')->default(false);
+    $table->boolean('hid_discussion')->default(false);
     $table->dateTime('created_at');
 
     $table->foreign('post_id')->references('id')->on('posts')->cascadeOnDelete();

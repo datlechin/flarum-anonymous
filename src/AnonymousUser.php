@@ -13,7 +13,6 @@ namespace Datlechin\Anonymous;
 
 use Flarum\Locale\TranslatorInterface;
 use Flarum\User\User;
-use Illuminate\Database\Eloquent\Builder;
 
 class AnonymousUser extends User
 {
@@ -36,8 +35,8 @@ class AnonymousUser extends User
     }
 
     // There is no row to load when a queued job asks for this user again.
-    public function newQueryForRestoration($ids): Builder
+    public function newEloquentBuilder($query): AnonymousUserBuilder
     {
-        return (new AnonymousUserBuilder($this->newBaseQueryBuilder()))->setModel($this);
+        return new AnonymousUserBuilder($query);
     }
 }

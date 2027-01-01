@@ -22,7 +22,9 @@ class AnonymousServiceProvider extends AbstractServiceProvider
 {
     public function register(): void
     {
+        $this->container->singleton(AnonymousLabels::class);
         $this->container->singleton(AnonymousAuthors::class);
+        $this->container->singleton(AnonymousPosting::class);
     }
 
     public function boot(Dispatcher $events, AnonymousAuthors $authors): void
@@ -48,6 +50,8 @@ class AnonymousServiceProvider extends AbstractServiceProvider
 
         // Extend\Event adds its listeners once every provider has booted, so these
         // run after core's own and before any other extension's.
+        $events->listen([PostEvent\Posted::class, DiscussionEvent\Started::class], Listener\FollowForAuthor::class);
+
         $events->listen([
             PostEvent\Posted::class,
             PostEvent\Hidden::class,

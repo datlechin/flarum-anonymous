@@ -37,4 +37,16 @@ class RecordingQueue extends NullQueue
 
         return null;
     }
+
+    /** Runs what is queued, and what that queues, including only jobs named here besides this extension's own and mentions'. */
+    public function run(Container $container, string ...$jobs): void
+    {
+        while ($payload = array_shift($this->payloads)) {
+            $name = json_decode($payload, true)['displayName'];
+
+            if (in_array($name, $jobs, true) || str_starts_with($name, 'Datlechin\\') || str_starts_with($name, 'Flarum\\Mentions\\')) {
+                $container->call([unserialize(json_decode($payload, true)['data']['command']), 'handle']);
+            }
+        }
+    }
 }

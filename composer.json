@@ -138,6 +138,11 @@
         "flarum/sticky": "*",
         "flarum/subscriptions": "*",
         "flarum/suspend": "*",
-        "flarum/tags": "*"
+        "flarum/tags": "*",
+        "fof/upload": "*",
+        "fof/polls": "*",
+        "fof/drafts": "*",
+        "fof/reactions": "*",
+        "fof/gamification": "*"
     }
 }

@@ -14,9 +14,17 @@ namespace Datlechin\Anonymous;
 use Flarum\Api\Context;
 use Flarum\Api\Resource;
 use Flarum\Api\Schema;
+use Flarum\Approval\Event\PostWasApproved;
 use Flarum\Discussion\Discussion;
+use Flarum\Discussion\Event\Saving as DiscussionSaving;
 use Flarum\Extend;
+use Flarum\Post\Event\Posted;
+use Flarum\Post\Event\Restored;
+use Flarum\Post\Event\Revised;
+use Flarum\Post\Event\Saving as PostSaving;
 use Flarum\Post\Post;
+use Flarum\Tags\Api\Resource\TagResource;
+use Flarum\Tags\Tag;
 
 return [
     new Extend\Locales(__DIR__.'/locale'),
@@ -24,30 +32,55 @@ return [
     (new Extend\ServiceProvider())
         ->register(AnonymousServiceProvider::class),
 
+    (new Extend\Policy())
+        ->modelPolicy(Post::class, Access\PostPolicy::class)
+        ->modelPolicy(Discussion::class, Access\DiscussionPolicy::class),
+
+    (new Extend\ModelVisibility(Discussion::class))
+        ->scope(Access\ScopeOwnHiddenDiscussions::class, 'hide'),
+
+    (new Extend\ThrottleApi())
+        ->set('datlechin-anonymous', AnonymousPostThrottler::class),
+
+    (new Extend\Event())
+        ->listen(PostSaving::class, Listener\RequirePermission::class)
+        ->listen(DiscussionSaving::class, Listener\RequirePermission::class),
+
     (new Extend\Notification())
         ->beforeSending(Notification\NameAnonymousAuthors::class),
 
     (new Extend\ApiResource(Resource\PostResource::class))
-        ->fields(fn (): array => [
-            Schema\Boolean::make('isAnonymous')
-                ->hidden()
-                ->writableOnCreate()
-                ->set(function (Post $post, bool $value, Context $context): void {
-                    if ($value) {
-                        resolve(AnonymousAuthors::class)->request($post);
-                    }
-                }),
-        ]),
+        ->fields(Api\PostFields::class),
 
     (new Extend\ApiResource(Resource\DiscussionResource::class))
+        ->fields(Api\DiscussionFields::class),
+
+    (new Extend\ApiResource(Resource\ForumResource::class))
         ->fields(fn (): array => [
-            Schema\Boolean::make('isAnonymous')
-                ->hidden()
-                ->writableOnCreate()
-                ->set(function (Discussion $discussion, bool $value, Context $context): void {
-                    if ($value) {
-                        resolve(AnonymousAuthors::class)->request($discussion);
-                    }
-                }),
+            Schema\Boolean::make('canStartDiscussionAnonymously')
+                ->get(fn (object $forum, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor())),
+        ]),
+
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('flarum-approval', fn (): array => [
+            (new Extend\ModelVisibility(Post::class))
+                ->scope(Access\ScopeOwnPendingPosts::class, 'viewPrivate'),
+            (new Extend\ModelVisibility(Discussion::class))
+                ->scope(Access\ScopeOwnPendingDiscussions::class, 'viewPrivate')
+                ->scope(Access\ScopeOwnPendingDiscussions::class, 'viewEmpty'),
+        ])
+        ->whenExtensionEnabled('flarum-mentions', fn (): array => [
+            (new Extend\Event())
+                ->listen(Posted::class, Listener\NotifyAnonymousAuthors::class)
+                ->listen(Restored::class, Listener\NotifyAnonymousAuthors::class)
+                ->listen(Revised::class, Listener\NotifyAnonymousAuthors::class)
+                ->listen(PostWasApproved::class, Listener\NotifyAnonymousAuthors::class),
+        ])
+        ->whenExtensionEnabled('flarum-tags', fn (): array => [
+            (new Extend\ApiResource(TagResource::class))
+                ->fields(fn (): array => [
+                    Schema\Boolean::make('canStartAnonymously')
+                        ->get(fn (Tag $tag, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor(), [$tag])),
+                ]),
         ]),
 ];

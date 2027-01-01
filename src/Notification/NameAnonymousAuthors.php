@@ -12,6 +12,7 @@
 namespace Datlechin\Anonymous\Notification;
 
 use Datlechin\Anonymous\AnonymousAuthors;
+use Datlechin\Anonymous\AnonymousLabels;
 use Datlechin\Anonymous\AnonymousUser;
 use Flarum\Notification\Blueprint\BlueprintInterface;
 use Flarum\Post\Post;
@@ -19,8 +20,10 @@ use Flarum\User\User;
 
 class NameAnonymousAuthors
 {
-    public function __construct(private readonly AnonymousAuthors $authors)
-    {
+    public function __construct(
+        private readonly AnonymousAuthors $authors,
+        private readonly AnonymousLabels $labels
+    ) {
     }
 
     /**
@@ -30,7 +33,7 @@ class NameAnonymousAuthors
     public function __invoke(BlueprintInterface $blueprint, array $recipients): array
     {
         foreach (get_object_vars($blueprint) as $post) {
-            if (! $post instanceof Post || $post->user_id || ! $number = $this->authors->numberOf($post)) {
+            if (! $post instanceof Post || $post->user_id || ! $number = $this->labels->get($post->id)) {
                 continue;
             }
 
