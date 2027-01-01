@@ -21,8 +21,8 @@ class AnonymousLabels
     /** @var array<int, true> */
     private array $wanted = [];
 
-    /** @var array<int, int|null> */
-    private array $numbers = [];
+    /** @var array<int, object{number: int, block_id: int|null}|null> */
+    private array $rows = [];
 
     public function __construct(private readonly ConnectionInterface $db)
     {
@@ -40,24 +40,43 @@ class AnonymousLabels
         return fn (): ?int => $this->get($postId);
     }
 
+    /** @return Closure(): ?int */
+    public function deferBlock(int $postId): Closure
+    {
+        $this->wanted[$postId] = true;
+
+        return fn (): ?int => ($id = $this->row($postId)?->block_id) === null ? null : (int) $id;
+    }
+
     public function get(int $postId): ?int
     {
-        if (! array_key_exists($postId, $this->numbers)) {
-            $ids = array_keys($this->wanted + [$postId => true]);
-            $this->wanted = [];
-
-            $this->numbers = array_replace(
-                count($this->numbers) > self::REMEMBERED ? [] : $this->numbers,
-                array_fill_keys($ids, null),
-                $this->db->table('anonymous_posts')->whereIn('post_id', $ids)->pluck('number', 'post_id')->map(intval(...))->all()
-            );
-        }
-
-        return $this->numbers[$postId];
+        return ($number = $this->row($postId)?->number) === null ? null : (int) $number;
     }
 
     public function forget(int $postId): void
     {
-        unset($this->numbers[$postId]);
+        unset($this->rows[$postId]);
+    }
+
+    /** @return object{number: int, block_id: int|null}|null */
+    private function row(int $postId): ?object
+    {
+        if (! array_key_exists($postId, $this->rows)) {
+            $ids = array_keys($this->wanted + [$postId => true]);
+            $this->wanted = [];
+
+            $this->rows = array_replace(
+                count($this->rows) > self::REMEMBERED ? [] : $this->rows,
+                array_fill_keys($ids, null),
+                $this->db->table('anonymous_posts')
+                    ->leftJoin('anonymous_blocks', 'anonymous_blocks.post_id', '=', 'anonymous_posts.post_id')
+                    ->whereIn('anonymous_posts.post_id', $ids)
+                    ->get(['anonymous_posts.post_id', 'anonymous_posts.number', 'anonymous_blocks.id as block_id'])
+                    ->keyBy('post_id')
+                    ->all()
+            );
+        }
+
+        return $this->rows[$postId];
     }
 }

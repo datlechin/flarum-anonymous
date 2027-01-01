@@ -54,6 +54,11 @@ class PostFields
                 ->description('Present on your own anonymous posts, for you only.')
                 ->visible(fn (Post $post, Context $context): bool => $this->authors->isAuthor($post, $context->getActor()))
                 ->get(fn (): bool => true),
+            Schema\Integer::make('anonymousBlockId')
+                ->description('The block made from this post, for those who can block its author.')
+                ->nullable()
+                ->visible(fn (Post $post, Context $context): bool => $post->user_id === null && $context->getActor()->hasPermission('datlechin-anonymous.block'))
+                ->get(fn (Post $post): Closure => $this->labels->deferBlock($post->id)),
         ];
     }
 }

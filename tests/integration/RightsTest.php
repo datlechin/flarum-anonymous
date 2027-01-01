@@ -246,7 +246,7 @@ class RightsTest extends AnonymousTestCase
     public function a_page_of_anonymous_posts_takes_no_query_per_post(): void
     {
         $count = function (int $actor): int {
-            (fn () => $this->numbers = [])->call($this->app()->getContainer()->make(AnonymousLabels::class));
+            (fn () => $this->rows = [])->call($this->app()->getContainer()->make(AnonymousLabels::class));
 
             $db = $this->database();
             $db->flushQueryLog();

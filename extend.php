@@ -15,6 +15,7 @@ use Flarum\Api\Context;
 use Flarum\Api\Resource;
 use Flarum\Api\Schema;
 use Flarum\Approval\Event\PostWasApproved;
+use Flarum\Audit\Extend\Audit;
 use Flarum\Discussion\Discussion;
 use Flarum\Discussion\Event\Saving as DiscussionSaving;
 use Flarum\Extend;
@@ -28,7 +29,7 @@ use Flarum\Post\Event\Saving as PostSaving;
 use Flarum\Post\Post;
 use Flarum\Tags\Api\Resource\TagResource;
 use Flarum\Tags\Tag;
-use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Event as ScheduledCommand;
 
 return [
     new Extend\Locales(__DIR__.'/locale'),
@@ -52,7 +53,7 @@ return [
 
     (new Extend\Console())
         ->command(Console\ClearIpAddresses::class)
-        ->schedule(Console\ClearIpAddresses::class, function (Event $event): void {
+        ->schedule(Console\ClearIpAddresses::class, function (ScheduledCommand $event): void {
             $event->daily()->withoutOverlapping();
         }),
 
@@ -69,7 +70,14 @@ return [
         ->fields(fn (): array => [
             Schema\Boolean::make('canStartDiscussionAnonymously')
                 ->get(fn (object $forum, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor())),
+            Schema\Boolean::make('canRevealAnonymousAuthors')
+                ->get(fn (object $forum, Context $context): bool => $context->getActor()->hasPermission('datlechin-anonymous.reveal')),
+            Schema\Boolean::make('canBlockAnonymousAuthors')
+                ->get(fn (object $forum, Context $context): bool => $context->getActor()->hasPermission('datlechin-anonymous.block')),
         ]),
+
+    new Extend\ApiResource(Api\Resource\RevealResource::class),
+    new Extend\ApiResource(Api\Resource\BlockResource::class),
 
     (new Extend\Conditional())
         ->whenExtensionEnabled('flarum-approval', fn (): array => [
@@ -91,6 +99,22 @@ return [
                 ->fields(fn (): array => [
                     Schema\Boolean::make('canStartAnonymously')
                         ->get(fn (Tag $tag, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor(), [$tag])),
+                ]),
+        ])
+        ->whenExtensionEnabled('flarum-audit', fn (): array => [
+            (new Audit())
+                ->listen(Event\AuthorWasRevealed::class, 'anonymous.revealed', fn (Event\AuthorWasRevealed $event): array => [
+                    'discussion_id' => $event->reveal->post?->discussion_id,
+                    'post_id' => $event->reveal->post_id,
+                    'reason' => $event->reveal->reason,
+                ])
+                ->listen(Event\AuthorWasBlocked::class, 'anonymous.blocked', fn (Event\AuthorWasBlocked $event): array => [
+                    'discussion_id' => $event->post?->discussion_id,
+                    'post_id' => $event->post?->id,
+                ])
+                ->listen(Event\AuthorWasUnblocked::class, 'anonymous.unblocked', fn (Event\AuthorWasUnblocked $event): array => [
+                    'discussion_id' => $event->post?->discussion_id,
+                    'post_id' => $event->post?->id,
                 ]),
         ])
         ->whenExtensionEnabled('flarum-gdpr', fn (): array => [

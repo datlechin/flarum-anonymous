@@ -21,6 +21,9 @@ class ScrubAuditLog
      * the post, or which of a public poll's voters did.
      */
     private const KEPT = [
+        'anonymous.blocked',
+        'anonymous.revealed',
+        'anonymous.unblocked',
         'discussion.approved',
         'discussion.locked',
         'discussion.stickied',

@@ -208,6 +208,11 @@ class AnonymousAuthors
         return $this->findAuthor($post->id);
     }
 
+    public function ipOf(Post $post): ?string
+    {
+        return $this->db->table('anonymous_authors')->where('post_id', $post->id)->value('ip_address');
+    }
+
     /** The author of a post, or of a discussion's first one. */
     public function findAuthor(?int $postId, ?int $discussionId = null): ?int
     {

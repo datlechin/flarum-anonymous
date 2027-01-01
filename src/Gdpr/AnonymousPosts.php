@@ -42,7 +42,7 @@ class AnonymousPosts extends Posts
             return ['anonymous-posts/README.txt' => $this->translator->trans('datlechin-anonymous.lib.gdpr.left_out')];
         }
 
-        $ips = $this->rows()->pluck('ip_address', 'post_id');
+        $ips = $this->table('anonymous_authors')->pluck('ip_address', 'post_id');
         $files = [];
 
         $this->posts()
@@ -58,7 +58,9 @@ class AnonymousPosts extends Posts
 
     public function anonymize(): void
     {
-        $this->rows()->update(['user_id' => null, 'ip_address' => null]);
+        // A block that says which post it came from would still say who wrote that post.
+        $this->table('anonymous_blocks')->update(['post_id' => null]);
+        $this->table('anonymous_authors')->update(['user_id' => null, 'ip_address' => null]);
     }
 
     public function delete(): void
@@ -81,12 +83,11 @@ class AnonymousPosts extends Posts
     /** @return Builder<Post> */
     private function posts(): Builder
     {
-        // MySQL can't delete from a table that the same statement selects from, so name ours.
         return Post::query()->whereIn('posts.id', fn (QueryBuilder $query) => $query->select('post_id')->from('anonymous_authors')->where('anonymous_authors.user_id', $this->user->id));
     }
 
-    private function rows(): QueryBuilder
+    private function table(string $name): QueryBuilder
     {
-        return resolve(ConnectionInterface::class)->table('anonymous_authors')->where('user_id', $this->user->id);
+        return resolve(ConnectionInterface::class)->table($name)->where('user_id', $this->user->id);
     }
 }

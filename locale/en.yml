@@ -1,6 +1,7 @@
 datlechin-anonymous:
   lib:
     name: "Anonymous {number}"
+    author_gone: "This person's account no longer exists."
     gdpr:
       export_description: Exports the posts the user wrote anonymously, with the IP address while it is kept. When somebody else asks for the export and may not see who wrote anonymous posts, they are left out.
       anonymize_description: Removes the link between the user and their anonymous posts for good. The posts stay, still anonymous.
