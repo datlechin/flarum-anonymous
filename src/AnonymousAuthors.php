@@ -34,7 +34,7 @@ class AnonymousAuthors
     /** @var WeakMap<User, array<int, OwnPost>> */
     private WeakMap $own;
 
-    /** @var WeakMap<User, array<int, true>> */
+    /** @var WeakMap<User, array<int>> */
     private WeakMap $joined;
 
     public function __construct(
@@ -197,15 +197,27 @@ class AnonymousAuthors
                 ->orWhereIn('discussions.first_post_id', fn (Builder $query) => $query->select('post_id')->from('anonymous_authors')->where('user_id', $starter->id)))
             ->distinct()
             ->pluck('posts.discussion_id')
-            ->mapWithKeys(fn (int|string $id): array => [(int) $id => true])
+            ->map(intval(...))
             ->all();
 
-        return isset($this->joined[$starter][$discussion->id]);
+        return in_array($discussion->id, $this->joined[$starter], true);
     }
 
     public function authorOf(Post $post): ?int
     {
-        $id = $this->db->table('anonymous_authors')->where('post_id', $post->id)->value('user_id');
+        return $this->findAuthor($post->id);
+    }
+
+    /** The author of a post, or of a discussion's first one. */
+    public function findAuthor(?int $postId, ?int $discussionId = null): ?int
+    {
+        $id = $this->db->table('anonymous_authors')
+            ->when(
+                $postId,
+                fn (Builder $query) => $query->where('post_id', $postId),
+                fn (Builder $query) => $query->join('posts', 'posts.id', '=', 'anonymous_authors.post_id')->where('posts.discussion_id', $discussionId)->where('posts.number', 1)
+            )
+            ->value('anonymous_authors.user_id');
 
         return $id === null ? null : (int) $id;
     }

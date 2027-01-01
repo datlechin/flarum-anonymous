@@ -68,6 +68,7 @@
                 "flarum-subscriptions",
                 "flarum-suspend",
                 "flarum-tags",
+                "fof-drafts",
                 "fof-polls",
                 "fof-upload"
             ],

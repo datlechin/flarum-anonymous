@@ -40,11 +40,6 @@ class RightsTest extends AnonymousTestCase
         ]);
     }
 
-    protected function withoutPermission(string $permission): void
-    {
-        $this->database()->table('group_permission')->where('permission', $permission)->delete();
-    }
-
     #[Test]
     #[TestWith([[1], 201])]
     #[TestWith([[2], 403])]
@@ -235,9 +230,12 @@ class RightsTest extends AnonymousTestCase
     #[Test]
     public function posting_follows_the_discussion_when_the_author_wants_that(): void
     {
-        $this->database()->table('users')->where('id', self::HANA)->update(['preferences' => json_encode(['followAfterReply' => true, 'followAfterCreate' => true])]);
+        $prefer = fn (string $preference) => $this->database()->table('users')->where('id', self::HANA)->update(['preferences' => json_encode([$preference => true])]);
 
+        $prefer('followAfterReply');
         $this->reply(self::HANA, true);
+
+        $prefer('followAfterCreate');
         $id = (int) $this->start(self::HANA)['id'];
 
         $this->assertEquals(2, $this->database()->table('discussion_user')->where('user_id', self::HANA)->where('subscription', 'follow')->count());

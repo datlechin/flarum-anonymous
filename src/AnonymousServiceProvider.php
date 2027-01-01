@@ -25,6 +25,7 @@ class AnonymousServiceProvider extends AbstractServiceProvider
         $this->container->singleton(AnonymousLabels::class);
         $this->container->singleton(AnonymousAuthors::class);
         $this->container->singleton(AnonymousPosting::class);
+        $this->container->singleton(Gdpr\ExportAccess::class);
     }
 
     public function boot(Dispatcher $events, AnonymousAuthors $authors): void
@@ -47,6 +48,9 @@ class AnonymousServiceProvider extends AbstractServiceProvider
                 $authors->protect($payload[0]);
             }
         });
+
+        $events->listen('eloquent.creating: Flarum\Audit\AuditLog', fn (object $log) => $this->container->make(Listener\ScrubAuditLog::class)->handle($log));
+        $events->listen('eloquent.saving: FoF\Polls\Poll', fn (object $poll) => $this->container->make(Listener\DisownPoll::class)->handle($poll));
 
         // Extend\Event adds its listeners once every provider has booted, so these
         // run after core's own and before any other extension's.

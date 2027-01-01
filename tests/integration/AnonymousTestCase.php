@@ -14,12 +14,13 @@ namespace Datlechin\Anonymous\Tests\integration;
 use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Extend;
+use Flarum\Group\PermissionCache;
 use Flarum\Post\Post;
+use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
-use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 
-abstract class AnonymousTestCase extends TestCase
+abstract class AnonymousTestCase extends ConsoleTestCase
 {
     use RetrievesAuthorizedUsers;
 
@@ -120,6 +121,12 @@ abstract class AnonymousTestCase extends TestCase
     protected function patch(string $type, int|string $id, int $actor, array $attributes, int $status = 200): array
     {
         return $this->api('PATCH', "/api/$type/$id", $actor, ['type' => $type, 'id' => (string) $id, 'attributes' => $attributes], $status)['data'] ?? [];
+    }
+
+    protected function withoutPermission(string $permission): void
+    {
+        $this->database()->table('group_permission')->where('permission', $permission)->delete();
+        $this->app()->getContainer()->make(PermissionCache::class)->flush();
     }
 
     protected function queue(): RecordingQueue

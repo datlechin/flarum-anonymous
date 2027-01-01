@@ -18,6 +18,9 @@ use Flarum\Approval\Event\PostWasApproved;
 use Flarum\Discussion\Discussion;
 use Flarum\Discussion\Event\Saving as DiscussionSaving;
 use Flarum\Extend;
+use Flarum\Gdpr\Events\Exported;
+use Flarum\Gdpr\Events\Exporting;
+use Flarum\Gdpr\Extend\UserData;
 use Flarum\Post\Event\Posted;
 use Flarum\Post\Event\Restored;
 use Flarum\Post\Event\Revised;
@@ -25,6 +28,7 @@ use Flarum\Post\Event\Saving as PostSaving;
 use Flarum\Post\Post;
 use Flarum\Tags\Api\Resource\TagResource;
 use Flarum\Tags\Tag;
+use Illuminate\Console\Scheduling\Event;
 
 return [
     new Extend\Locales(__DIR__.'/locale'),
@@ -45,6 +49,12 @@ return [
     (new Extend\Event())
         ->listen(PostSaving::class, Listener\RequirePermission::class)
         ->listen(DiscussionSaving::class, Listener\RequirePermission::class),
+
+    (new Extend\Console())
+        ->command(Console\ClearIpAddresses::class)
+        ->schedule(Console\ClearIpAddresses::class, function (Event $event): void {
+            $event->daily()->withoutOverlapping();
+        }),
 
     (new Extend\Notification())
         ->beforeSending(Notification\NameAnonymousAuthors::class),
@@ -82,5 +92,17 @@ return [
                     Schema\Boolean::make('canStartAnonymously')
                         ->get(fn (Tag $tag, Context $context): bool => resolve(AnonymousPosting::class)->canStart($context->getActor(), [$tag])),
                 ]),
+        ])
+        ->whenExtensionEnabled('flarum-gdpr', fn (): array => [
+            (new UserData())
+                ->addType(Gdpr\AnonymousPosts::class),
+            (new Extend\Event())
+                ->listen(Exporting::class, Gdpr\ExportAccess::class)
+                ->listen(Exported::class, Gdpr\ExportAccess::class),
+        ])
+        ->whenExtensionEnabled('fof-upload', fn (): array => [
+            (new Extend\Event())
+                ->listen(Posted::class, Listener\DisownUploads::class)
+                ->listen(Revised::class, Listener\DisownUploads::class),
         ]),
 ];
