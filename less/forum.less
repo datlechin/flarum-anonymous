@@ -1,7 +1,35 @@
 @media @tablet-up {
-  .ComposerBody-header > .item-title + .item-anonymous {
-    margin-inline-start: 20px;
+  // Core's title field has a fixed width, which leaves no room for the switch beside it.
+  .ComposerBody-header:has(> .item-anonymous) {
+    display: flex;
+    align-items: center;
+    column-gap: 10px;
+
+    > li {
+      flex: none;
+      margin-inline-end: 0;
+    }
+    > .item-title,
+    > .item-discussionTitle {
+      flex: 1;
+      min-width: 0;
+    }
+    > .item-anonymous {
+      margin-block: -5px;
+    }
+    h3 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    h3 input {
+      width: 100%;
+    }
   }
+}
+
+.minimized .ComposerBody-header > .item-anonymous {
+  display: none;
 }
 
 .RevealAuthorModal-author a {
