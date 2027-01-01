@@ -49,4 +49,12 @@ class RecordingQueue extends NullQueue
             }
         }
     }
+
+    public function runAll(Container $container): void
+    {
+        while ($payload = array_shift($this->payloads)) {
+            $job = unserialize(json_decode($payload, true)['data']['command']);
+            $container->call([$job, method_exists($job, 'handle') ? 'handle' : '__invoke']);
+        }
+    }
 }
