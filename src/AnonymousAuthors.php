@@ -22,7 +22,7 @@ use WeakMap;
 /** @phpstan-type OwnPost array{number: int, discussion_id: int, hid_post: bool, hid_discussion: bool} */
 class AnonymousAuthors
 {
-    /** What only a moderator can do keeps their name: an anonymous label there would give them away as one. */
+    // What only a moderator can do keeps their name: an anonymous label there would give them away as one.
     private const MODERATION_POSTS = ['discussionLocked', 'discussionStickied', 'discussionTagged'];
 
     /** @var WeakMap<Post|Discussion, true> */
@@ -183,7 +183,7 @@ class AnonymousAuthors
             ->all();
     }
 
-    /** Whether somebody else replied anonymously: core's participant count leaves them out. */
+    // Whether somebody else replied anonymously: core's participant count leaves them out.
     public function othersJoined(Discussion $discussion, User $starter): bool
     {
         $this->joined[$starter] ??= $this->db->table('anonymous_posts')
@@ -213,7 +213,7 @@ class AnonymousAuthors
         return $this->db->table('anonymous_authors')->where('post_id', $post->id)->value('ip_address');
     }
 
-    /** The author of a post, or of a discussion's first one. */
+    // The author of a post, or of a discussion's first one.
     public function findAuthor(?int $postId, ?int $discussionId = null): ?int
     {
         $id = $this->db->table('anonymous_authors')

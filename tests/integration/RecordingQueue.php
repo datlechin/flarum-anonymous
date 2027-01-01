@@ -38,7 +38,7 @@ class RecordingQueue extends NullQueue
         return null;
     }
 
-    /** Runs what is queued, and what that queues, including only jobs named here besides this extension's own and mentions'. */
+    // Runs what is queued, and what that queues, including only jobs named here besides this extension's own and mentions'.
     public function run(Container $container, string ...$jobs): void
     {
         while ($payload = array_shift($this->payloads)) {
